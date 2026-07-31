@@ -1,0 +1,150 @@
+import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
+const STORAGE_KEY = "auth";
+
+function isExpired(token) {
+  try {
+    const { exp } = JSON.parse(atob(token.split(".")[1]));
+    return typeof exp === "number" && exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function readStoredAuth() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { user: null, token: null };
+
+    const { user, token } = JSON.parse(raw);
+    if (!token || isExpired(token)) {
+      localStorage.removeItem(STORAGE_KEY);
+      return { user: null, token: null };
+    }
+    return { user, token };
+  } catch {
+    localStorage.removeItem(STORAGE_KEY);
+    return { user: null, token: null };
+  }
+}
+
+function storeAuth(user, token) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, token }));
+}
+
+async function authRequest(path, body) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message ?? data?.error ?? "Something went wrong, please try again",
+    );
+  }
+
+  const token = data?.token ?? data?.accessToken;
+  const user = data?.user;
+  if (!token) {
+    throw new Error(`${path} responded without a token`);
+  }
+
+  return { user, token };
+}
+
+export const login = createAsyncThunk(
+  "auth/login",
+  async ({ email, password }, { rejectWithValue }) => {
+    try {
+      const { user, token } = await authRequest("/Users/login", {
+        email,
+        password,
+      });
+      storeAuth(user, token);
+      return { user, token };
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+export const register = createAsyncThunk(
+  "auth/register",
+  async (userData, { rejectWithValue }) => {
+    try {
+      const { user, token } = await authRequest("/Users/InsertUserS", userData);
+      storeAuth(user, token);
+      return { user, token };
+    } catch (err) {
+      return rejectWithValue(err.message);
+    }
+  },
+);
+
+const { user, token } = readStoredAuth();
+
+const authSlice = createSlice({
+  name: "auth",
+  initialState: {
+    user,
+    token,
+    error: null,
+    isLoading: false,
+    isAuthenticated: Boolean(token),
+  },
+  reducers: {
+    logout: (state) => {
+      state.user = null;
+      state.token = null;
+      state.error = null;
+      state.isAuthenticated = false;
+      localStorage.removeItem(STORAGE_KEY);
+    },
+    clearError: (state) => {
+      state.error = null;
+    },
+  },
+
+  extraReducers: (builder) => {
+    builder
+      .addMatcher(isAnyOf(login.pending, register.pending), (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addMatcher(
+        isAnyOf(login.fulfilled, register.fulfilled),
+        (state, action) => {
+          state.user = action.payload.user;
+          state.token = action.payload.token;
+          state.error = null;
+          state.isLoading = false;
+          state.isAuthenticated = true;
+        },
+      )
+      .addMatcher(
+        isAnyOf(login.rejected, register.rejected),
+        (state, action) => {
+          state.user = null;
+          state.token = null;
+          state.error = action.payload ?? action.error.message;
+          state.isLoading = false;
+          state.isAuthenticated = false;
+        },
+      );
+  },
+});
+
+export const { logout, clearError } = authSlice.actions;
+
+export const selectUser = (state) => state.authR.user;
+export const selectToken = (state) => state.authR.token;
+export const selectIsAuthenticated = (state) => state.authR.isAuthenticated;
+export const selectAuthError = (state) => state.authR.error;
+export const selectAuthLoading = (state) => state.authR.isLoading;
+
+export default authSlice.reducer;

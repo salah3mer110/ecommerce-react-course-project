@@ -23,10 +23,10 @@ npm run build     # production build
 npm run lint      # run ESLint
 ```
 
-Copy `.env.example` to `.env` and point it at your local backend:
+Create a `.env` file in the project root pointing at your local backend:
 
-```bash
-cp .env.example .env
+```
+VITE_API_URL=http://localhost:3001
 ```
 
 If `VITE_API_URL` isn't set, it defaults to `http://localhost:3001` (see `src/Redux/slices/authSlice.js`). Run the backend repo alongside this one for login/register to work.

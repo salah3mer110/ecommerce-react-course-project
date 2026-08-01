@@ -1,17 +1,32 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { FiCheck, FiShoppingCart } from "react-icons/fi";
 import Card from "../common/Card";
+import { selectIsAuthenticated } from "../../Redux/slices/authSlice";
 
-function ProductCard({ name, category, price, compareAtPrice, badge }) {
+function ProductCard({ id, name, category, price, compareAtPrice, badge }) {
+  const navigate = useNavigate();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const [added, setAdded] = useState(false);
 
-  function handleAddToCart() {
+  function handleAddToCart(event) {
+    event.stopPropagation();
+
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
+
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Card
+      onClick={() => navigate(`/products/${id}`)}
+      className="cursor-pointer overflow-hidden"
+    >
       <div className="relative flex h-64 items-center justify-center bg-surface-container-low">
         <FiShoppingCart className="text-4xl text-outline-variant" />
         {badge && (

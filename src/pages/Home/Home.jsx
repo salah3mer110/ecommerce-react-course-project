@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { FiArrowRight, FiChevronRight, FiClock } from "react-icons/fi";
 import Button from "../../components/common/Button";
 import ProductCard from "../../components/ecommerce/ProductCard";
@@ -6,6 +7,8 @@ import electronicsImage from "../../assets/images/electronics.jpg";
 import fashionImage from "../../assets/images/fashion.jpg";
 import homeImage from "../../assets/images/home.jpg";
 import discountImage from "../../assets/images/discount.jpg";
+
+const slugify = (name) => name.toLowerCase().replace(/\s+/g, "-");
 
 const categories = [
   {
@@ -27,20 +30,32 @@ const categories = [
 
 const products = [
   {
+    id: "apex-smart-watch",
     name: "Apex Smart Watch",
     category: "Wearable Tech",
     price: "199.00",
     badge: "NEW",
   },
-  { name: "Sonic Pro Headphones", category: "Audio", price: "349.00" },
   {
+    id: "sonic-pro-headphones",
+    name: "Sonic Pro Headphones",
+    category: "Audio",
+    price: "349.00",
+  },
+  {
+    id: "brewmaster-elite",
     name: "BrewMaster Elite",
     category: "Kitchen",
     price: "129.00",
     compareAtPrice: "159.00",
     badge: "SALE",
   },
-  { name: "Zenith Desk Chair", category: "Office", price: "499.00" },
+  {
+    id: "zenith-desk-chair",
+    name: "Zenith Desk Chair",
+    category: "Office",
+    price: "499.00",
+  },
 ];
 
 function Home() {
@@ -66,10 +81,12 @@ function Home() {
               the modern lifestyle. Quality meets sophisticated design.
             </p>
             <div>
-              <Button variant="primary" className="group/btn gap-2">
-                Shop Now
-                <FiArrowRight className="transition-transform group-hover/btn:translate-x-1" />
-              </Button>
+              <Link to="/products">
+                <Button variant="primary" className="group/btn gap-2">
+                  Shop Now
+                  <FiArrowRight className="transition-transform group-hover/btn:translate-x-1" />
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
@@ -85,16 +102,19 @@ function Home() {
               Handpicked selections for every corner of your life.
             </p>
           </div>
-          <a
-            href="#"
+          <Link
+            to="/categories"
             className="flex items-center gap-1 font-bold text-primary hover:underline"
           >
             View All <FiChevronRight />
-          </a>
+          </Link>
         </div>
 
         <div className="grid h-auto grid-cols-1 gap-md md:h-[500px] md:grid-cols-12">
-          <div className="relative cursor-pointer overflow-hidden rounded-xl border border-outline-variant md:col-span-8">
+          <Link
+            to={`/categories/${slugify(categories[0].name)}`}
+            className="relative block h-64 cursor-pointer overflow-hidden rounded-xl border border-outline-variant md:col-span-8 md:h-auto"
+          >
             <img
               src={categories[0].image}
               alt={categories[0].name}
@@ -105,12 +125,13 @@ function Home() {
               <h3 className="text-headline-md">{categories[0].name}</h3>
               <p className="text-white/80">{categories[0].tagline}</p>
             </div>
-          </div>
+          </Link>
           <div className="grid grid-rows-2 gap-md md:col-span-4">
             {categories.slice(1).map((category) => (
-              <div
+              <Link
                 key={category.name}
-                className="relative cursor-pointer overflow-hidden rounded-xl border border-outline-variant"
+                to={`/categories/${slugify(category.name)}`}
+                className="relative block h-64 cursor-pointer overflow-hidden rounded-xl border border-outline-variant md:h-auto"
               >
                 <img
                   src={category.image}
@@ -121,7 +142,7 @@ function Home() {
                 <div className="absolute bottom-4 left-4 text-white">
                   <h3 className="text-headline-md">{category.name}</h3>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -137,7 +158,7 @@ function Home() {
           </div>
           <div className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-4">
             {products.map((product) => (
-              <ProductCard key={product.name} {...product} />
+              <ProductCard key={product.id} {...product} />
             ))}
           </div>
         </div>

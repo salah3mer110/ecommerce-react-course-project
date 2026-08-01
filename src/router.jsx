@@ -16,16 +16,24 @@ const router = createBrowserRouter([
       { index: true, ...lazyPage(() => import("./pages/Home/Home")) },
       { path: "about", ...lazyPage(() => import("./pages/About/About")) },
       {
+        path: "products",
+        ...lazyPage(() => import("./pages/Products/Products")),
+      },
+      {
+        path: "products/:id",
+        ...lazyPage(() => import("./pages/ProductDetails/ProductDetails")),
+      },
+      {
+        path: "categories",
+        ...lazyPage(() => import("./pages/Categories/Categories")),
+      },
+      {
+        path: "categories/:category",
+        ...lazyPage(() => import("./pages/Categories/CategoryDetails")),
+      },
+      {
         element: <ProtectedRoute />,
         children: [
-          {
-            path: "products",
-            ...lazyPage(() => import("./pages/Products/Products")),
-          },
-          {
-            path: "products/:id",
-            ...lazyPage(() => import("./pages/ProductDetails/ProductDetails")),
-          },
           {
             path: "profile",
             ...lazyPage(() => import("./pages/Profile/Profile")),

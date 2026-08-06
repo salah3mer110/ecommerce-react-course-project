@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -15,6 +15,7 @@ import {
   selectIsAuthenticated,
   selectUser,
 } from "../../Redux/slices/authSlice";
+import { fetchProducts } from "../../Redux/slices/ProductsSlice";
 import Button from "../common/Button";
 
 const baseLinks = [
@@ -29,13 +30,46 @@ function Navbar() {
   const navigate = useNavigate();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const user = useSelector(selectUser);
+  const { data } = useSelector((state) => state.productsR);
   const isAdmin = isAuthenticated && user?.role === "admin";
   const links = isAdmin
     ? [...baseLinks, { label: "Dashboard", to: "/admin/dashboard" }]
     : baseLinks;
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const menuRef = useRef(null);
+  const searchRef = useRef(null);
+
+  useEffect(() => {
+    if (!data.length) {
+      dispatch(fetchProducts());
+    }
+  }, [data.length, dispatch]);
+
+  const matchedProducts = useMemo(() => {
+    const normalizedTerm = searchTerm.trim().toLowerCase();
+
+    if (!normalizedTerm) {
+      return [];
+    }
+
+    return data
+      .filter((product) => {
+        const searchableText = [
+          product.title,
+          product.category,
+          product.description,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        return searchableText.includes(normalizedTerm);
+      })
+      .slice(0, 6);
+  }, [data, searchTerm]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -50,10 +84,27 @@ function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [menuOpen]);
 
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   function handleLogout() {
     setMenuOpen(false);
     dispatch(logout());
     navigate("/");
+  }
+
+  function handleSearchSelect(productId) {
+    setSearchOpen(false);
+    setSearchTerm("");
+    navigate(`/products/${productId}`);
   }
 
   return (
@@ -84,13 +135,61 @@ function Navbar() {
         </div>
 
         <div className="flex items-center gap-md">
-          <div className="relative hidden sm:block">
+          <div className="relative hidden sm:block" ref={searchRef}>
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
             <input
               type="text"
+              value={searchTerm}
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                setSearchOpen(true);
+              }}
+              onFocus={() => setSearchOpen(true)}
               placeholder="Search products..."
-              className="w-64 rounded-full border-none bg-surface-container-low py-2 pl-10 pr-4 text-body-md outline-none focus:ring-2 focus:ring-primary-container"
+              className="w-72 rounded-full border-none bg-surface-container-low py-2 pl-10 pr-4 text-body-md outline-none focus:ring-2 focus:ring-primary-container"
             />
+
+            {searchOpen && matchedProducts.length > 0 ? (
+              <div className="absolute left-0 top-full z-50 mt-2 w-full overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-level3">
+                <div className="border-b border-outline-variant px-md py-2 text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  Matched Products
+                </div>
+                <div className="max-h-96 overflow-auto py-2">
+                  {matchedProducts.map((product) => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => handleSearchSelect(product.id)}
+                      className="flex w-full items-center gap-3 px-md py-sm text-left transition-colors hover:bg-surface-container-low"
+                    >
+                      <img
+                        src={product.image}
+                        alt={product.title}
+                        className="h-12 w-12 rounded-lg object-contain bg-surface-container-low"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-body-md font-semibold text-on-surface">
+                          {product.title}
+                        </p>
+                        <p className="truncate text-label-sm uppercase tracking-wider text-on-surface-variant">
+                          {product.category}
+                        </p>
+                      </div>
+                      <span className="text-body-md font-semibold text-primary">
+                        ${Number(product.price || 0).toFixed(2)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : searchOpen && searchTerm.trim() ? (
+              <div className="absolute left-0 top-full z-50 mt-2 w-full rounded-2xl border border-outline-variant bg-surface-container-lowest p-md shadow-level3">
+                <p className="text-body-md text-on-surface-variant">
+                  No matching products found.
+                </p>
+              </div>
+            ) : null}
           </div>
           <NavLink
             to="/cart"
@@ -165,13 +264,61 @@ function Navbar() {
       {mobileNavOpen && (
         <div className="border-t border-outline-variant bg-surface-container-lowest px-gutter py-sm md:hidden">
           <div className="flex flex-col gap-sm">
-            <div className="relative sm:hidden">
+            <div className="relative sm:hidden" ref={searchRef}>
               <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
               <input
                 type="text"
+                value={searchTerm}
+                onChange={(event) => {
+                  setSearchTerm(event.target.value);
+                  setSearchOpen(true);
+                }}
+                onFocus={() => setSearchOpen(true)}
                 placeholder="Search products..."
                 className="w-full rounded-full border-none bg-surface-container-low py-2 pl-10 pr-4 text-body-md outline-none focus:ring-2 focus:ring-primary-container"
               />
+
+              {searchOpen && matchedProducts.length > 0 ? (
+                <div className="absolute left-0 top-full z-50 mt-2 w-full overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-level3">
+                  <div className="border-b border-outline-variant px-md py-2 text-label-sm uppercase tracking-wider text-on-surface-variant">
+                    Matched Products
+                  </div>
+                  <div className="max-h-80 overflow-auto py-2">
+                    {matchedProducts.map((product) => (
+                      <button
+                        key={product.id}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => handleSearchSelect(product.id)}
+                        className="flex w-full items-center gap-3 px-md py-sm text-left transition-colors hover:bg-surface-container-low"
+                      >
+                        <img
+                          src={product.image}
+                          alt={product.title}
+                          className="h-12 w-12 rounded-lg object-contain bg-surface-container-low"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-body-md font-semibold text-on-surface">
+                            {product.title}
+                          </p>
+                          <p className="truncate text-label-sm uppercase tracking-wider text-on-surface-variant">
+                            {product.category}
+                          </p>
+                        </div>
+                        <span className="text-body-md font-semibold text-primary">
+                          ${Number(product.price || 0).toFixed(2)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : searchOpen && searchTerm.trim() ? (
+                <div className="absolute left-0 top-full z-50 mt-2 w-full rounded-2xl border border-outline-variant bg-surface-container-lowest p-md shadow-level3">
+                  <p className="text-body-md text-on-surface-variant">
+                    No matching products found.
+                  </p>
+                </div>
+              ) : null}
             </div>
             {links.map((link) => (
               <NavLink

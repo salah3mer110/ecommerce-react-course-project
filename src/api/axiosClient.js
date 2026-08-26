@@ -1,8 +1,8 @@
 import axios from 'axios'
 
-export const  baseURL = "https://e-commerce-mean-production.up.railway.app/api/v1"
+export const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
 const axiosClient = axios.create({
-  baseURL: baseURL || 'localhost:3001',
+  baseURL: baseURL,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',

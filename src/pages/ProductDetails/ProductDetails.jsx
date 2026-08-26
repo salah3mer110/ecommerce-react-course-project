@@ -1,17 +1,19 @@
 import { Link, useParams } from "react-router-dom";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { FiArrowLeft, FiCheckCircle, FiHeart, FiShoppingCart, FiStar } from "react-icons/fi";
+import { FiArrowLeft, FiCheckCircle, FiShoppingCart, FiStar, FiCheck } from "react-icons/fi";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import ProductCard from "../../components/ecommerce/ProductCard";
 import { fetchProducts } from "../../Redux/slices/ProductsSlice";
+import { addToCart } from "../../Redux/slices/cartSlice";
 
 function ProductDetails() {
   const { id } = useParams();
   const dispatch = useDispatch();
   const { data, loading, error } = useSelector((state) => state.productsR);
+  const [added, setAdded] = useState(false);
 
   useEffect(() => {
     if (!data.length && !loading) {
@@ -23,6 +25,23 @@ function ProductDetails() {
     () => data.find((item) => String(item.id) === String(id)),
     [data, id]
   );
+
+  const handleAddToCart = () => {
+    if (!product) return;
+    dispatch(addToCart({ 
+      product: { 
+        id: product.id, 
+        title: product.title, 
+        category: product.category, 
+        price: product.price, 
+        image: product.image, 
+        rating: product.rating 
+      }, 
+      quantity: 1 
+    }));
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
+  };
 
   const relatedProducts = useMemo(() => {
     if (!product) {
@@ -166,9 +185,16 @@ function ProductDetails() {
             </div>
 
             <div className="mt-lg grid gap-sm sm:grid-cols-1">
-              <Button type="button" variant="primary" className="w-full gap-2 py-4 text-body-lg">
-                <FiShoppingCart />
-                Add to Cart
+              <Button 
+                type="button" 
+                variant="primary" 
+                className={`w-full gap-2 py-4 text-body-lg transition-colors ${
+                  added ? "bg-primary-container text-white" : ""
+                }`}
+                onClick={handleAddToCart}
+              >
+                {added ? <FiCheck /> : <FiShoppingCart />}
+                {added ? "Added!" : "Add to Cart"}
               </Button>
             </div>
 

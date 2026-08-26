@@ -44,12 +44,14 @@ async function authRequest(path, body) {
 
   if (!response.ok) {
     throw new Error(
-      data?.message ?? data?.error ?? "Something went wrong, please try again",
+      data?.data?.data ?? data?.data?.field ?? data?.message ?? data?.error ?? "Something went wrong, please try again",
     );
   }
 
-  const token = data?.token ?? data?.accessToken;
-  const user = data?.user;
+  // The backend returns the token in data.data.data for login
+  const token = data?.token ?? data?.accessToken ?? data?.data?.data;
+  const user = data?.user ?? { email: body.email }; // Backend doesn't return user object on login, so we mock it
+  
   if (!token) {
     throw new Error(`${path} responded without a token`);
   }
@@ -77,7 +79,27 @@ export const register = createAsyncThunk(
   "auth/register",
   async (userData, { rejectWithValue }) => {
     try {
-      const { user, token } = await authRequest("/Users/InsertUserS", userData);
+      // 1. Register the user (backend doesn't return a token here)
+      const response = await fetch(`${API_URL}/Users/InsertUserS`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          data?.data?.data ?? data?.message ?? data?.error ?? "Registration failed",
+        );
+      }
+
+      // 2. Automatically log them in to get the token
+      const { user, token } = await authRequest("/Users/login", {
+        email: userData.email,
+        password: userData.password,
+      });
+      
       storeAuth(user, token);
       return { user, token };
     } catch (err) {

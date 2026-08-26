@@ -67,16 +67,13 @@ function Products() {
     return sortedProducts;
   }, [data, searchTerm, selectedCategory, sortBy]);
 
-  const totalProducts = data.length;
   const activeProducts = filteredProducts.length;
-  const averagePrice =
-    totalProducts > 0
-      ? (data.reduce((sum, product) => sum + Number(product.price || 0), 0) / totalProducts).toFixed(0)
-      : "0.00";
 
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, selectedCategory, sortBy]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);

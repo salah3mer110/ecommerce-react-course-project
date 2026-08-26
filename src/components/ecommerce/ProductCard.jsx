@@ -1,22 +1,24 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
 import { FiCheck, FiShoppingCart, FiStar } from "react-icons/fi";
 import Card from "../common/Card";
-import { selectIsAuthenticated } from "../../Redux/slices/authSlice";
+
+import { useDispatch } from "react-redux";
+import { addToCart } from "../../Redux/slices/cartSlice";
 
 function ProductCard({ id, name, category, price, compareAtPrice, badge, image, rating }) {
   const navigate = useNavigate();
-  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const dispatch = useDispatch();
   const [added, setAdded] = useState(false);
 
   function handleAddToCart(event) {
     event.stopPropagation();
-
-    if (!isAuthenticated) {
-      navigate("/login");
-      return;
-    }
+    
+    // Dispatch addToCart action with product details
+    dispatch(addToCart({ 
+      product: { id, title: name, category, price, image, rating }, 
+      quantity: 1 
+    }));
 
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);

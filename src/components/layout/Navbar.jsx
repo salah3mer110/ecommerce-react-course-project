@@ -16,6 +16,7 @@ import {
   selectUser,
 } from "../../Redux/slices/authSlice";
 import { fetchProducts } from "../../Redux/slices/ProductsSlice";
+import { fetchCart, selectTotalItems, syncGuestCart } from "../../Redux/slices/cartSlice";
 import Button from "../common/Button";
 
 const baseLinks = [
@@ -31,6 +32,7 @@ function Navbar() {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const user = useSelector(selectUser);
   const { data } = useSelector((state) => state.productsR);
+  const totalItems = useSelector(selectTotalItems);
   const isAdmin = isAuthenticated && user?.role === "admin";
   const links = isAdmin
     ? [...baseLinks, { label: "Dashboard", to: "/admin/dashboard" }]
@@ -47,6 +49,14 @@ function Navbar() {
       dispatch(fetchProducts());
     }
   }, [data.length, dispatch]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      dispatch(syncGuestCart());
+    } else {
+      dispatch(fetchCart());
+    }
+  }, [dispatch, isAuthenticated]);
 
   const matchedProducts = useMemo(() => {
     const normalizedTerm = searchTerm.trim().toLowerCase();
@@ -195,12 +205,17 @@ function Navbar() {
             to="/cart"
             aria-label="Cart"
             className={({ isActive }) =>
-              `rounded-full p-2 transition-colors hover:bg-surface-container ${
+              `relative rounded-full p-2 transition-colors hover:bg-surface-container ${
                 isActive ? "bg-surface-container" : ""
               }`
             }
           >
             <FiShoppingCart className="text-primary" />
+            {totalItems > 0 && (
+              <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-error text-[10px] font-bold text-on-primary">
+                {totalItems}
+              </span>
+            )}
           </NavLink>
 
           <button

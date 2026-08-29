@@ -1,6 +1,9 @@
+import { useMemo } from "react";
+import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { FiArrowRight, FiChevronRight, FiClock } from "react-icons/fi";
 import Button from "../../components/common/Button";
+import Card from "../../components/common/Card";
 import ProductCard from "../../components/ecommerce/ProductCard";
 import heroImage from "../../assets/images/hero.jpg";
 import electronicsImage from "../../assets/images/electronics.jpg";
@@ -27,37 +30,22 @@ const categories = [
   },
 ];
 
-const products = [
-  {
-    id: "apex-smart-watch",
-    name: "Apex Smart Watch",
-    category: "Wearable Tech",
-    price: "199.00",
-    badge: "NEW",
-  },
-  {
-    id: "sonic-pro-headphones",
-    name: "Sonic Pro Headphones",
-    category: "Audio",
-    price: "349.00",
-  },
-  {
-    id: "brewmaster-elite",
-    name: "BrewMaster Elite",
-    category: "Kitchen",
-    price: "129.00",
-    compareAtPrice: "159.00",
-    badge: "SALE",
-  },
-  {
-    id: "zenith-desk-chair",
-    name: "Zenith Desk Chair",
-    category: "Office",
-    price: "499.00",
-  },
-];
+const featuredCount = 4;
+
+function formatCurrency(price) {
+  return Number(price || 0).toFixed(2);
+}
 
 function Home() {
+  const { data, loading, error } = useSelector((state) => state.productsR);
+
+  // "Featured" = the best-rated products the catalog has to offer.
+  const featuredProducts = useMemo(() => {
+    return [...data]
+      .sort((left, right) => (right.rating?.rate ?? 0) - (left.rating?.rate ?? 0))
+      .slice(0, featuredCount);
+  }, [data]);
+
   return (
     <>
       <section className="mx-auto max-w-7xl px-gutter py-lg">
@@ -155,11 +143,60 @@ function Home() {
             </h2>
             <div className="mx-auto h-1 w-16 rounded-full bg-primary-container" />
           </div>
-          <div className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} {...product} />
-            ))}
-          </div>
+          {loading ? (
+            <div className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: featuredCount }).map((_, index) => (
+                <Card key={index} className="animate-pulse overflow-hidden p-0">
+                  <div className="h-64 bg-surface-container" />
+                  <div className="space-y-3 p-md">
+                    <div className="h-4 w-2/3 rounded-full bg-surface-container" />
+                    <div className="h-3 w-1/2 rounded-full bg-surface-container" />
+                    <div className="h-10 rounded-xl bg-surface-container" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : error || featuredProducts.length === 0 ? (
+            <Card className="mx-auto max-w-2xl p-xl text-center">
+              <h3 className="mb-sm text-headline-md text-on-surface">
+                {error ? "We could not load the catalog." : "No products yet."}
+              </h3>
+              <p className="mb-lg text-body-md text-on-surface-variant">
+                {typeof error === "string"
+                  ? error
+                  : "Check back soon — new arrivals are on the way."}
+              </p>
+              <Link to="/products">
+                <Button variant="primary">Browse All Products</Button>
+              </Link>
+            </Card>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-4">
+                {featuredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    id={product.id}
+                    name={product.title}
+                    category={product.category}
+                    price={formatCurrency(product.price)}
+                    image={product.image}
+                    rating={product.rating}
+                    badge={product.rating?.rate >= 4.5 ? "TOP RATED" : undefined}
+                  />
+                ))}
+              </div>
+
+              <div className="mt-lg flex justify-center">
+                <Link to="/products">
+                  <Button variant="secondary" className="gap-2">
+                    View All Products
+                    <FiArrowRight />
+                  </Button>
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </section>
 

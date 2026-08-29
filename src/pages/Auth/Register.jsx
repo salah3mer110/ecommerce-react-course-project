@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { FiUser, FiMail, FiEye, FiEyeOff } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
@@ -15,6 +15,10 @@ import {
 function Register() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Carried over from /login when a guest was bounced out of a gated action.
+  const from = location.state?.from;
+  const redirectTo = from ? `${from.pathname}${from.search ?? ""}` : "/";
   const isLoading = useSelector(selectAuthLoading);
   const error = useSelector(selectAuthError);
 
@@ -37,7 +41,7 @@ function Register() {
 
     const result = await dispatch(register({ name, email, password }));
     if (register.fulfilled.match(result)) {
-      navigate("/");
+      navigate(redirectTo, { replace: true });
     }
   }
 
@@ -151,7 +155,11 @@ function Register() {
 
       <p className="mt-xl text-center text-body-md text-on-surface-variant">
         Already have an account?{" "}
-        <Link to="/login" className="font-bold text-primary hover:underline">
+        <Link
+          to="/login"
+          state={location.state}
+          className="font-bold text-primary hover:underline"
+        >
           Log in
         </Link>
       </p>

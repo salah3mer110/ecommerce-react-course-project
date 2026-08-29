@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { FiMail, FiEye, FiEyeOff } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
@@ -15,6 +15,10 @@ import {
 function Login() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Set by ProtectedRoute / useRequireAuth when a guest is bounced here.
+  const from = location.state?.from;
+  const redirectTo = from ? `${from.pathname}${from.search ?? ""}` : "/";
   const isLoading = useSelector(selectAuthLoading);
   const error = useSelector(selectAuthError);
 
@@ -26,7 +30,7 @@ function Login() {
     event.preventDefault();
     const result = await dispatch(login({ email, password }));
     if (login.fulfilled.match(result)) {
-      navigate("/");
+      navigate(redirectTo, { replace: true });
     }
   }
 
@@ -113,7 +117,11 @@ function Login() {
 
       <p className="mt-xl text-center text-body-md text-on-surface-variant">
         Don&apos;t have an account?{" "}
-        <Link to="/register" className="font-bold text-primary hover:underline">
+        <Link
+          to="/register"
+          state={location.state}
+          className="font-bold text-primary hover:underline"
+        >
           Create an account
         </Link>
       </p>

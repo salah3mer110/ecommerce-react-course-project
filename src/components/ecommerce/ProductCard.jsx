@@ -5,23 +5,38 @@ import Card from "../common/Card";
 
 import { useDispatch } from "react-redux";
 import { addToCart } from "../../Redux/slices/cartSlice";
+import { useRequireAuth } from "../../hooks/useRequireAuth";
 
-function ProductCard({ id, name, category, price, compareAtPrice, badge, image, rating }) {
+function ProductCard({
+  id,
+  name,
+  category,
+  price,
+  compareAtPrice,
+  badge,
+  image,
+  rating,
+}) {
+  const { isAuthenticated, requireAuth } = useRequireAuth();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const [added, setAdded] = useState(false);
 
   function handleAddToCart(event) {
     event.stopPropagation();
-    
-    // Dispatch addToCart action with product details
-    dispatch(addToCart({ 
-      product: { id, title: name, category, price, image, rating }, 
-      quantity: 1 
-    }));
 
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+    // Guests get sent to /login instead — the cart lives on the server.
+    requireAuth(() => {
+      dispatch(
+        addToCart({
+          product: { id, title: name, category, price, image, rating },
+          quantity: 1,
+        }),
+      );
+
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+    });
   }
 
   return (
@@ -78,7 +93,12 @@ function ProductCard({ id, name, category, price, compareAtPrice, badge, image, 
           <button
             type="button"
             onClick={handleAddToCart}
-            aria-label={`Add ${name} to cart`}
+            aria-label={
+              isAuthenticated
+                ? `Add ${name} to cart`
+                : `Sign in to add ${name} to cart`
+            }
+            title={isAuthenticated ? "Add to cart" : "Sign in to add to cart"}
             className={`cursor-pointer rounded-lg p-2 transition-colors ${
               added
                 ? "bg-primary-container text-white"

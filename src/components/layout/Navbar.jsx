@@ -16,7 +16,7 @@ import {
   selectUser,
 } from "../../Redux/slices/authSlice";
 import { fetchProducts } from "../../Redux/slices/ProductsSlice";
-import { fetchCart, selectTotalItems, syncGuestCart } from "../../Redux/slices/cartSlice";
+import { fetchCart, selectTotalItems } from "../../Redux/slices/cartSlice";
 import Button from "../common/Button";
 
 const baseLinks = [
@@ -51,9 +51,8 @@ function Navbar() {
   }, [data.length, dispatch]);
 
   useEffect(() => {
+    // Guests have no cart to load; logging out clears whatever was there.
     if (isAuthenticated) {
-      dispatch(syncGuestCart());
-    } else {
       dispatch(fetchCart());
     }
   }, [dispatch, isAuthenticated]);

@@ -8,11 +8,13 @@ import Card from "../../components/common/Card";
 import ProductCard from "../../components/ecommerce/ProductCard";
 import { fetchProducts } from "../../Redux/slices/ProductsSlice";
 import { addToCart } from "../../Redux/slices/cartSlice";
+import { useRequireAuth } from "../../hooks/useRequireAuth";
 
 function ProductDetails() {
   const { id } = useParams();
   const dispatch = useDispatch();
   const { data, loading, error } = useSelector((state) => state.productsR);
+  const { isAuthenticated, requireAuth } = useRequireAuth();
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
@@ -28,19 +30,22 @@ function ProductDetails() {
 
   const handleAddToCart = () => {
     if (!product) return;
-    dispatch(addToCart({ 
-      product: { 
-        id: product.id, 
-        title: product.title, 
-        category: product.category, 
-        price: product.price, 
-        image: product.image, 
-        rating: product.rating 
-      }, 
-      quantity: 1 
-    }));
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+    // Guests get sent to /login instead — the cart lives on the server.
+    requireAuth(() => {
+      dispatch(addToCart({ 
+        product: { 
+          id: product.id, 
+          title: product.title, 
+          category: product.category, 
+          price: product.price, 
+          image: product.image, 
+          rating: product.rating 
+        }, 
+        quantity: 1 
+      }));
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+    });
   };
 
   const relatedProducts = useMemo(() => {
@@ -194,7 +199,11 @@ function ProductDetails() {
                 onClick={handleAddToCart}
               >
                 {added ? <FiCheck /> : <FiShoppingCart />}
-                {added ? "Added!" : "Add to Cart"}
+                {added
+                  ? "Added!"
+                  : isAuthenticated
+                    ? "Add to Cart"
+                    : "Sign in to Add to Cart"}
               </Button>
             </div>
 

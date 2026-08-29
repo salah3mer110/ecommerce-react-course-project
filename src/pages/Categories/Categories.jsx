@@ -5,18 +5,7 @@ import { FiArrowRight, FiGrid } from "react-icons/fi";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
-import { slugify } from "../../utils/slugify";
-import electronicsImage from "../../assets/images/electronics.jpg";
-import fashionImage from "../../assets/images/fashion.jpg";
-import homeImage from "../../assets/images/home.jpg";
-
-// Curated artwork for the categories we ship images for. Anything else falls
-// back to the first product photo in that category.
-const curatedImages = {
-  electronics: electronicsImage,
-  fashion: fashionImage,
-  home: homeImage,
-};
+import { buildCategories } from "../../utils/categories";
 
 function formatCurrency(price) {
   return Number(price || 0).toFixed(2);
@@ -25,41 +14,7 @@ function formatCurrency(price) {
 function Categories() {
   const { data, loading, error } = useSelector((state) => state.productsR);
 
-  const categories = useMemo(() => {
-    const grouped = new Map();
-
-    data.forEach((product) => {
-      const name = product.category;
-      if (!name) return;
-
-      const entry = grouped.get(name) ?? {
-        name,
-        slug: slugify(name),
-        count: 0,
-        lowestPrice: null,
-        image: null,
-      };
-
-      entry.count += 1;
-
-      const price = Number(product.price);
-      if (Number.isFinite(price)) {
-        entry.lowestPrice =
-          entry.lowestPrice === null ? price : Math.min(entry.lowestPrice, price);
-      }
-
-      entry.image = entry.image ?? product.image ?? null;
-
-      grouped.set(name, entry);
-    });
-
-    return [...grouped.values()]
-      .map((entry) => ({
-        ...entry,
-        image: curatedImages[entry.slug] ?? entry.image,
-      }))
-      .sort((left, right) => right.count - left.count);
-  }, [data]);
+  const categories = useMemo(() => buildCategories(data), [data]);
 
   if (loading) {
     return (

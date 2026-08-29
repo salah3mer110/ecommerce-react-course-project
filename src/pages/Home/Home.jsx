@@ -1,39 +1,48 @@
 import { useMemo } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { FiArrowRight, FiChevronRight, FiClock } from "react-icons/fi";
+import { FiArrowRight, FiChevronRight, FiClock, FiGrid } from "react-icons/fi";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import ProductCard from "../../components/ecommerce/ProductCard";
 import heroImage from "../../assets/images/hero.jpg";
-import electronicsImage from "../../assets/images/electronics.jpg";
-import fashionImage from "../../assets/images/fashion.jpg";
-import homeImage from "../../assets/images/home.jpg";
 import discountImage from "../../assets/images/discount.jpg";
-import { slugify } from "../../utils/slugify";
-
-const categories = [
-  {
-    name: "Electronics",
-    tagline: "Future-forward tech for your workstation.",
-    image: electronicsImage,
-  },
-  {
-    name: "Fashion",
-    tagline: "",
-    image: fashionImage,
-  },
-  {
-    name: "Home",
-    tagline: "",
-    image: homeImage,
-  },
-];
+import { buildCategories } from "../../utils/categories";
 
 const featuredCount = 4;
+const categoryCount = 3;
 
 function formatCurrency(price) {
   return Number(price || 0).toFixed(2);
+}
+
+function CategoryTile({ category, large = false, className = "" }) {
+  return (
+    <Link
+      to={`/categories/${category.slug}`}
+      className={`group/tile relative block h-64 cursor-pointer overflow-hidden rounded-xl border border-outline-variant md:h-auto ${className}`}
+    >
+      {category.image ? (
+        <img
+          src={category.image}
+          alt={category.name}
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover/tile:scale-110"
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-surface-container">
+          <FiGrid className="text-4xl text-outline-variant" />
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-on-background/80 to-transparent" />
+      <div className={`absolute text-white ${large ? "bottom-6 left-6" : "bottom-4 left-4"}`}>
+        <h3 className="text-headline-md capitalize">{category.name}</h3>
+        <p className="text-white/80">
+          {category.count} {category.count === 1 ? "product" : "products"}
+        </p>
+      </div>
+    </Link>
+  );
 }
 
 function Home() {
@@ -45,6 +54,13 @@ function Home() {
       .sort((left, right) => (right.rating?.rate ?? 0) - (left.rating?.rate ?? 0))
       .slice(0, featuredCount);
   }, [data]);
+
+  // The showcase below fits one large tile plus two stacked ones, so take the
+  // categories carrying the most products.
+  const [primaryCategory, ...secondaryCategories] = useMemo(
+    () => buildCategories(data).slice(0, categoryCount),
+    [data],
+  );
 
   return (
     <>
@@ -97,42 +113,50 @@ function Home() {
           </Link>
         </div>
 
-        <div className="grid h-auto grid-cols-1 gap-md md:h-[500px] md:grid-cols-12">
-          <Link
-            to={`/categories/${slugify(categories[0].name)}`}
-            className="relative block h-64 cursor-pointer overflow-hidden rounded-xl border border-outline-variant md:col-span-8 md:h-auto"
-          >
-            <img
-              src={categories[0].image}
-              alt={categories[0].name}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 hover:scale-110"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-on-background/80 to-transparent" />
-            <div className="absolute bottom-6 left-6 text-white">
-              <h3 className="text-headline-md">{categories[0].name}</h3>
-              <p className="text-white/80">{categories[0].tagline}</p>
+        {loading ? (
+          <div className="grid h-auto grid-cols-1 gap-md md:h-[500px] md:grid-cols-12">
+            <div className="h-64 animate-pulse rounded-xl bg-surface-container md:col-span-8 md:h-auto" />
+            <div className="grid grid-rows-2 gap-md md:col-span-4">
+              <div className="h-64 animate-pulse rounded-xl bg-surface-container md:h-auto" />
+              <div className="h-64 animate-pulse rounded-xl bg-surface-container md:h-auto" />
             </div>
-          </Link>
-          <div className="grid grid-rows-2 gap-md md:col-span-4">
-            {categories.slice(1).map((category) => (
-              <Link
-                key={category.name}
-                to={`/categories/${slugify(category.name)}`}
-                className="relative block h-64 cursor-pointer overflow-hidden rounded-xl border border-outline-variant md:h-auto"
-              >
-                <img
-                  src={category.image}
-                  alt={category.name}
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-on-background/70 to-transparent" />
-                <div className="absolute bottom-4 left-4 text-white">
-                  <h3 className="text-headline-md">{category.name}</h3>
-                </div>
-              </Link>
-            ))}
           </div>
-        </div>
+        ) : primaryCategory ? (
+          <div className="grid h-auto grid-cols-1 gap-md md:h-[500px] md:grid-cols-12">
+            <CategoryTile
+              category={primaryCategory}
+              large
+              className={
+                secondaryCategories.length > 0 ? "md:col-span-8" : "md:col-span-12"
+              }
+            />
+            {secondaryCategories.length > 0 && (
+              <div
+                className={`grid gap-md md:col-span-4 ${
+                  secondaryCategories.length > 1 ? "grid-rows-2" : "grid-rows-1"
+                }`}
+              >
+                {secondaryCategories.map((category) => (
+                  <CategoryTile key={category.name} category={category} />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <Card className="mx-auto max-w-2xl p-xl text-center">
+            <h3 className="mb-sm text-headline-md text-on-surface">
+              {error ? "We could not load the categories." : "No categories yet."}
+            </h3>
+            <p className="mb-lg text-body-md text-on-surface-variant">
+              {typeof error === "string"
+                ? error
+                : "Categories appear here once products are added to the catalog."}
+            </p>
+            <Link to="/products">
+              <Button variant="primary">Browse All Products</Button>
+            </Link>
+          </Card>
+        )}
       </section>
 
       <section className="bg-surface-container-low py-xl">

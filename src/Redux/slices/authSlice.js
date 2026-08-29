@@ -4,6 +4,17 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 const STORAGE_KEY = "auth";
 
+<<<<<<< HEAD
+function isExpired(token) {
+  try {
+    const { exp } = JSON.parse(atob(token.split(".")[1]));
+    return typeof exp === "number" && exp * 1000 <= Date.now();
+  } catch {
+    return null;
+  }
+}
+
+=======
 function decodeToken(token) {
   try {
     return JSON.parse(atob(token.split(".")[1]));
@@ -13,10 +24,12 @@ function decodeToken(token) {
 }
 
 function isExpired(token) {
-  const payload = decodeToken(token);
-  return typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now();
+  const decoded = decodeToken(token);
+  const exp = decoded?.exp;
+  return typeof exp === "number" && exp * 1000 <= Date.now();
 }
 
+>>>>>>> feature/admin-dashboard
 function readStoredAuth() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -49,20 +62,36 @@ async function authRequest(path, body) {
 
   if (!response.ok) {
     throw new Error(
-      data?.message ?? data?.error ?? "Something went wrong, please try again",
+      data?.data?.data ?? data?.data?.field ?? data?.message ?? data?.error ?? "Something went wrong, please try again",
     );
   }
 
-  // The API wraps the token as data.data.data (a bare JWT string), and
-  // doesn't return a user object on login — fall back to decoding it
-  // from the token's own payload.
-  const token = data?.data?.data ?? data?.token ?? data?.accessToken;
+<<<<<<< HEAD
+  // The backend returns the token in data.data.data for login
+  const token = data?.token ?? data?.accessToken ?? data?.data?.data;
+  const user = data?.user ?? { email: body.email }; // Backend doesn't return user object on login, so we mock it
+  
+=======
+  // The backend returns the token in data.data.data for login (see
+  // usercontroller.js loginUser: res.json({ data: { data: jwt.sign(...) } }))
+  const token = data?.token ?? data?.accessToken ?? data?.data?.data;
+
+>>>>>>> feature/admin-dashboard
   if (!token) {
     throw new Error(`${path} responded without a token`);
   }
 
-  const user = data?.user ?? data?.data?.user ?? decodeToken(token);
+<<<<<<< HEAD
+=======
+  // The backend never sends a separate user object — the JWT payload itself
+  // IS { name, email, userType, role }. Decoding it is the only way to get
+  // `role`, which AdminRoute needs to grant access to /admin.
+  const decoded = decodeToken(token);
+  const user = decoded
+    ? { name: decoded.name, email: decoded.email, userType: decoded.userType, role: decoded.role }
+    : { email: body.email };
 
+>>>>>>> feature/admin-dashboard
   return { user, token };
 }
 
@@ -86,7 +115,27 @@ export const register = createAsyncThunk(
   "auth/register",
   async (userData, { rejectWithValue }) => {
     try {
-      const { user, token } = await authRequest("/Users/InsertUserS", userData);
+      // 1. Register the user (backend doesn't return a token here)
+      const response = await fetch(`${API_URL}/Users/InsertUserS`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userData),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          data?.data?.data ?? data?.message ?? data?.error ?? "Registration failed",
+        );
+      }
+
+      // 2. Automatically log them in to get the token
+      const { user, token } = await authRequest("/Users/login", {
+        email: userData.email,
+        password: userData.password,
+      });
+      
       storeAuth(user, token);
       return { user, token };
     } catch (err) {

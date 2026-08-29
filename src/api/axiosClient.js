@@ -1,24 +1,25 @@
-import axios from 'axios'
+import axios from "axios";
 
-export const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
+export const baseURL =
+  import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
 const axiosClient = axios.create({
   baseURL: baseURL,
   headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    "Content-Type": "application/json",
+    Accept: "application/json",
   },
-  timeout: 10000, 
+  timeout: 10000,
 });
 
 // Request Interceptor
 // axiosClient.interceptors.request.use(
 //   (config) => {
 //     const token = localStorage.getItem('token');
-    
+
 //     if (token) {
 //       config.headers.Authorization = `Bearer ${token}`;
 //     }
-    
+
 //     return config;
 //   },
 //   (error) => {
@@ -34,16 +35,16 @@ const axiosClient = axios.create({
 //   (error) => {
 //     if (error.response) {
 //       const status = error.response.status;
-      
+
 //       if (status === 401) {
 //         localStorage.removeItem('token');
 //         window.location.href = '/login';
 //       }
-      
+
 //       if (status === 403) {
 //         console.error(status)
 //     }
-    
+
 //     if (status === 500) {
 //           console.error(status)
 //         }

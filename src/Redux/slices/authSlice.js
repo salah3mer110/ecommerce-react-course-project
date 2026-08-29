@@ -4,17 +4,6 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 const STORAGE_KEY = "auth";
 
-<<<<<<< HEAD
-function isExpired(token) {
-  try {
-    const { exp } = JSON.parse(atob(token.split(".")[1]));
-    return typeof exp === "number" && exp * 1000 <= Date.now();
-  } catch {
-    return null;
-  }
-}
-
-=======
 function decodeToken(token) {
   try {
     return JSON.parse(atob(token.split(".")[1]));
@@ -29,7 +18,6 @@ function isExpired(token) {
   return typeof exp === "number" && exp * 1000 <= Date.now();
 }
 
->>>>>>> feature/admin-dashboard
 function readStoredAuth() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -66,23 +54,14 @@ async function authRequest(path, body) {
     );
   }
 
-<<<<<<< HEAD
-  // The backend returns the token in data.data.data for login
-  const token = data?.token ?? data?.accessToken ?? data?.data?.data;
-  const user = data?.user ?? { email: body.email }; // Backend doesn't return user object on login, so we mock it
-  
-=======
   // The backend returns the token in data.data.data for login (see
   // usercontroller.js loginUser: res.json({ data: { data: jwt.sign(...) } }))
   const token = data?.token ?? data?.accessToken ?? data?.data?.data;
 
->>>>>>> feature/admin-dashboard
   if (!token) {
     throw new Error(`${path} responded without a token`);
   }
 
-<<<<<<< HEAD
-=======
   // The backend never sends a separate user object — the JWT payload itself
   // IS { name, email, userType, role }. Decoding it is the only way to get
   // `role`, which AdminRoute needs to grant access to /admin.
@@ -91,7 +70,6 @@ async function authRequest(path, body) {
     ? { name: decoded.name, email: decoded.email, userType: decoded.userType, role: decoded.role }
     : { email: body.email };
 
->>>>>>> feature/admin-dashboard
   return { user, token };
 }
 

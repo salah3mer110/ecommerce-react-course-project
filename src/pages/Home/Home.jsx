@@ -7,8 +7,7 @@ import electronicsImage from "../../assets/images/electronics.jpg";
 import fashionImage from "../../assets/images/fashion.jpg";
 import homeImage from "../../assets/images/home.jpg";
 import discountImage from "../../assets/images/discount.jpg";
-
-const slugify = (name) => name.toLowerCase().replace(/\s+/g, "-");
+import { slugify } from "../../utils/slugify";
 
 const categories = [
   {

@@ -1,15 +1,20 @@
 import { createAsyncThunk, createSlice, isAnyOf } from "@reduxjs/toolkit";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
+
 const STORAGE_KEY = "auth";
 
-function isExpired(token) {
+function decodeToken(token) {
   try {
-    const { exp } = JSON.parse(atob(token.split(".")[1]));
-    return typeof exp === "number" && exp * 1000 <= Date.now();
+    return JSON.parse(atob(token.split(".")[1]));
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isExpired(token) {
+  const payload = decodeToken(token);
+  return typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now();
 }
 
 function readStoredAuth() {
@@ -48,11 +53,15 @@ async function authRequest(path, body) {
     );
   }
 
-  const token = data?.token ?? data?.accessToken;
-  const user = data?.user;
+  // The API wraps the token as data.data.data (a bare JWT string), and
+  // doesn't return a user object on login — fall back to decoding it
+  // from the token's own payload.
+  const token = data?.data?.data ?? data?.token ?? data?.accessToken;
   if (!token) {
     throw new Error(`${path} responded without a token`);
   }
+
+  const user = data?.user ?? data?.data?.user ?? decodeToken(token);
 
   return { user, token };
 }

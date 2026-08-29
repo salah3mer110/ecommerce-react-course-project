@@ -109,8 +109,9 @@ function About() {
               A smaller catalog, chosen with more care
             </h1>
             <p className="max-w-2xl text-body-lg text-white/90">
-              ShopEase exists because shopping online got exhausting. We keep the
-              catalog tight, the descriptions honest, and the checkout short.
+              ShopEase exists because shopping online got exhausting. We keep
+              the catalog tight, the descriptions honest, and the checkout
+              short.
             </p>
           </div>
         </div>
@@ -119,13 +120,18 @@ function About() {
       <section className="mx-auto max-w-7xl px-gutter">
         <div className="grid grid-cols-1 gap-md sm:grid-cols-3">
           {statTiles.map((tile) => (
-            <Card key={tile.label} className="flex items-center gap-md p-md lg:p-lg">
+            <Card
+              key={tile.label}
+              className="flex items-center gap-md p-md lg:p-lg"
+            >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-xl text-primary">
                 <tile.icon aria-hidden="true" />
               </span>
               <div>
                 <p className="text-headline-md text-on-surface">{tile.value}</p>
-                <p className="text-body-md text-on-surface-variant">{tile.label}</p>
+                <p className="text-body-md text-on-surface-variant">
+                  {tile.label}
+                </p>
               </div>
             </Card>
           ))}
@@ -146,8 +152,8 @@ function About() {
               </p>
               <p>
                 So we built the opposite. A team picks what goes on the shelf,
-                writes the description themselves, and takes it down when it stops
-                being the best option. If something is not good enough to
+                writes the description themselves, and takes it down when it
+                stops being the best option. If something is not good enough to
                 recommend to a friend, it does not get listed.
               </p>
               <p>
@@ -210,7 +216,7 @@ function About() {
         <div className="flex flex-col items-center justify-between gap-lg rounded-xl bg-inverse-surface p-xl text-inverse-on-surface md:flex-row">
           <div className="text-center md:text-left">
             <h2 className="mb-sm text-display-lg-mobile">Have a look around</h2>
-            <p className="max-w-xl text-body-lg text-surface-variant">
+            <p className=" text-body-lg text-surface-variant">
               {stats.products > 0
                 ? `${stats.products} products across ${stats.categories} categories, each one picked by hand.`
                 : "The catalog is being restocked — check back shortly."}
@@ -226,7 +232,7 @@ function About() {
             <Link to="/categories">
               <Button
                 variant="secondary"
-                className="border-white/30 text-inverse-on-surface"
+                className="border-white/30 text-surface"
               >
                 Browse Categories
               </Button>
